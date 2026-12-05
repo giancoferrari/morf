@@ -594,6 +594,10 @@ export const files = {
     const text = typeof data === "string"
     return invoke("save_beside", { beside, suffix, ext, data: text ? data : toBase64(data as Uint8Array), text, outDir: outDir ?? null })
   },
+  /** To the Trash, where it can be put back. */
+  trash: async (path: string): Promise<void> => {
+    if (inTauri) await invoke("trash_file", { path })
+  },
   rename: async (pairs: { from: string; to: string }[]): Promise<{ from: string; to: string; ok: boolean; error?: string }[]> =>
     inTauri ? invoke("rename_files", { pairs }) : pairs.map((p) => ({ ...p, ok: true })),
   applyCutout: async (path: string, mask: Uint8Array, crop: boolean): Promise<string> =>

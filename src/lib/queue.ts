@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react"
 import {
   cancelJob,
+  files as fileApi,
   inspect,
   isWindowTarget,
   onJobEvent,
@@ -126,7 +127,7 @@ export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target
       }
       patchItem(op, id, { state: "running", progress: 0 })
       if (job.target && isWindowTarget(job.target)) {
-        await runInWindow(op, id, item.file.path, job.target, job.settings, prefs.outputMode === "folder" ? prefs.outputFolder : null)
+        await runInWindow(op, id, item.file.path, job.target, job.settings, prefs.outputMode === "folder" ? prefs.outputFolder : null, prefs.trashOriginals)
         continue
       }
       await new Promise<void>((resolve) => {
@@ -157,7 +158,15 @@ export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target
 }
 
 /** Formats the engine can't make (PDF pages) are drawn in the window instead. */
-async function runInWindow(op: QueueOp, id: string, path: string, target: string, settings: JobSettings, outDir: string | null) {
+async function runInWindow(
+  op: QueueOp,
+  id: string,
+  path: string,
+  target: string,
+  settings: JobSettings,
+  outDir: string | null,
+  trashOriginal: boolean,
+) {
   try {
     const { convertPdf } = await import("./pdfconvert")
     const result = await convertPdf({
@@ -168,6 +177,8 @@ async function runInWindow(op: QueueOp, id: string, path: string, target: string
       onProgress: (progress) => patchItem(op, id, { progress }),
       stopped: () => !stores[op].running,
     })
+    // Like the engine: the original goes to the Trash only once the new file is saved.
+    if (result && trashOriginal) await fileApi.trash(path).catch(() => {})
     patchItem(op, id, result ? { state: "done", progress: 1, output: result.output, outSize: result.size } : { state: "stopped" })
   } catch (e) {
     patchItem(op, id, { state: "failed", error: e instanceof Error ? e.message : String(e) })

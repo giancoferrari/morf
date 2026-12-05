@@ -369,6 +369,12 @@ fn folder_beside(beside: String, suffix: String, out_dir: Option<String>) -> Res
     extra::folder_beside(&beside, &suffix, out_dir.as_deref()).map_err(|e| e.to_string())
 }
 
+/// To the Trash (recoverable), for conversions done in the window with "originals to Trash" on.
+#[tauri::command]
+fn trash_file(path: String) -> Result<(), String> {
+    trash::delete(&path).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn pdf_protect(req: pdfsec::Protect) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || pdfsec::protect(req)).await.map_err(|e| e.to_string())?.map_err(|e| e.to_string())
@@ -612,6 +618,7 @@ pub fn run() {
             picker_ready,
             picker_done,
             folder_beside,
+            trash_file,
             pdf_protect,
             pdf_unlock,
             pdf_needs_password,
