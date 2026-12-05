@@ -1,0 +1,443 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Morf film</title>
+<style>
+@font-face { font-family: "Inter Tight"; src: url(../../../website/assets/fonts/inter-tight-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url(../../../website/assets/fonts/geist-mono-latin-wght-normal.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Instrument Serif"; src: url(../../../website/assets/fonts/instrument-serif-latin-400-normal.woff2) format("woff2"); }
+:root {
+  --paper: #f6f5f1; --ink: #141413; --ink2: #5b5a55; --ink3: #8c8b85; --ghost: #dedcd6; --ghost-d: #2d2d2a;
+  --signal: #d9481c; --hair: rgba(20,20,19,.12); --hair-d: rgba(246,245,241,.14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+body { font-family: "Inter Tight", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+#stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+.scene { position: absolute; inset: 0; overflow: hidden; visibility: hidden; }
+.paper { background: var(--paper); color: var(--ink); }
+.ink { background: var(--ink); color: var(--paper); }
+.display { font-weight: 560; letter-spacing: -0.045em; line-height: .9; }
+.mono { font-family: "Geist Mono", monospace; text-transform: uppercase; letter-spacing: .1em; font-size: 17px; }
+.serif { font-family: "Instrument Serif", serif; font-weight: 400; letter-spacing: 0; }
+.mark { display: inline-block; aspect-ratio: 320/233; background: currentColor; -webkit-mask: url(../../../website/assets/morf-mark.png) center/contain no-repeat; mask: url(../../../website/assets/morf-mark.png) center/contain no-repeat; }
+.top { position: absolute; left: 96px; right: 96px; top: 72px; display: flex; justify-content: space-between; align-items: center; }
+.word { display: inline-flex; align-items: center; gap: .32em; font-weight: 500; letter-spacing: -.035em; line-height: 1; }
+.word .mark { height: .82em; }
+.word span:last-child { margin-top: -.08em; }
+.split, .word, .center, .file, #count, #keys, .pl .t, #said { white-space: nowrap; }
+#said { white-space: normal; }
+.top .word { font-family: "Inter Tight", sans-serif; text-transform: none; letter-spacing: -.035em; }
+#s7 .pill .mono { text-transform: none; }
+.clip { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .02em .12em; margin-bottom: -.12em; }
+.ch { display: inline-block; will-change: transform; }
+
+/* 0 intro */
+#s0 .center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 70px; }
+#dot { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: var(--ink); }
+#bigmark { height: 250px; color: var(--ink); }
+#bigword { font-size: 330px; font-weight: 500; letter-spacing: -.04em; line-height: 1; margin-top: -40px; }
+#tag { position: absolute; left: 0; right: 0; top: 760px; text-align: center; color: var(--ink3); font-size: 20px; letter-spacing: .32em; }
+#zoom { position: absolute; left: 50%; top: 50%; height: 250px; transform: translate(-50%, -50%); color: var(--ink); visibility: hidden; }
+
+/* 1 convert */
+#s1 .file { position: absolute; left: 96px; top: 330px; font-size: 280px; display: flex; align-items: baseline; }
+#roller { display: inline-block; height: 1.02em; overflow: hidden; color: var(--signal); vertical-align: baseline; }
+#roller .col { display: flex; flex-direction: column; }
+#roller .col span { height: 1.02em; line-height: 1.02em; display: block; }
+#s1 .sup { font-size: 64px; color: var(--ink3); margin-left: 18px; align-self: flex-start; margin-top: 30px; }
+#s1 .sub { position: absolute; left: 100px; top: 690px; font-size: 52px; letter-spacing: -.025em; color: rgba(246,245,241,.62); }
+#marquee { position: absolute; left: 0; bottom: 92px; white-space: nowrap; color: rgba(246,245,241,.4); font-size: 22px; }
+#marquee b { color: var(--paper); font-weight: 400; }
+.edge { position: absolute; top: 0; bottom: 0; width: 26px; background: var(--signal); z-index: 50; visibility: hidden; }
+
+/* 2 compress */
+#count { position: absolute; left: 96px; top: 210px; font-size: 330px; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 28px; }
+#count .unit { font-size: 64px; letter-spacing: .02em; color: var(--ink3); font-family: "Geist Mono", monospace; font-weight: 400; }
+#track { position: absolute; left: 96px; right: 96px; top: 600px; height: 26px; border-radius: 13px; background: var(--ghost); overflow: hidden; }
+#bar { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 13px; background: var(--ink); }
+#pct { position: absolute; right: 96px; top: 250px; font-size: 230px; color: var(--signal); transform-origin: 100% 60%; }
+.rows { position: absolute; left: 96px; right: 96px; top: 720px; display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: 360px 1fr 140px; align-items: center; gap: 40px; padding: 22px 0; border-top: 1px solid var(--hair); }
+.row .name { font-size: 30px; font-weight: 500; letter-spacing: -.015em; }
+.row .mini { height: 8px; border-radius: 4px; background: var(--ghost); position: relative; overflow: hidden; }
+.row .mini i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--ink); border-radius: 4px; }
+.row .v { font-size: 34px; font-weight: 560; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 3 dictate */
+#keys { position: absolute; left: 96px; top: 230px; display: flex; align-items: center; gap: 36px; font-size: 150px; }
+.key { display: inline-block; padding: 6px 42px 22px; border-radius: 40px; border: 3px solid rgba(246,245,241,.28); box-shadow: 0 12px 0 rgba(246,245,241,.22); line-height: 1; }
+.plus { color: rgba(246,245,241,.4); }
+#wave { position: absolute; left: 96px; right: 96px; top: 540px; height: 200px; display: flex; align-items: center; justify-content: space-between; }
+#wave i { width: 12px; border-radius: 6px; background: var(--paper); height: 10px; }
+#said { position: absolute; left: 96px; right: 96px; top: 800px; font-size: 92px; letter-spacing: -.035em; line-height: 1.04; }
+#caret { display: inline-block; width: .09em; height: .86em; background: var(--signal); vertical-align: -.1em; margin-left: .04em; }
+
+/* 4 qr */
+#qr { position: absolute; left: 150px; top: 180px; width: 720px; height: 720px; }
+#qr i { position: absolute; background: var(--ink); border-radius: 1px; }
+#qrmark { position: absolute; color: var(--signal); background: var(--paper); border-radius: 20px; display: grid; place-items: center; }
+#qrmark .mark { height: 62%; }
+#s4 .copy { position: absolute; left: 1000px; top: 300px; }
+#s4 .copy .h { font-size: 150px; }
+#s4 .copy .p { font-size: 44px; color: var(--ink2); letter-spacing: -.02em; margin-top: 36px; line-height: 1.2; }
+#url { margin-top: 60px; display: inline-flex; align-items: center; gap: 14px; font-family: "Geist Mono", monospace; font-size: 40px; letter-spacing: .02em; padding: 18px 30px; border-radius: 999px; background: var(--ink); color: var(--paper); }
+
+/* 5 index */
+#list { position: absolute; left: 700px; top: 0; }
+#list div { font-size: 180px; height: 176px; display: flex; align-items: flex-start; color: var(--ghost); white-space: nowrap; }
+#list div sup { font-family: "Instrument Serif", serif; font-weight: 400; letter-spacing: 0; font-size: 46px; margin: 18px 0 0 14px; }
+#s5 .side { position: absolute; left: 96px; bottom: 96px; width: 480px; }
+#blurb { font-size: 42px; letter-spacing: -.02em; line-height: 1.15; margin-top: 18px; min-height: 2.4em; }
+#s5 .fade { position: absolute; left: 0; right: 0; height: 220px; z-index: 2; pointer-events: none; }
+
+/* 6 promises */
+#s6 .lines { position: absolute; left: 96px; right: 96px; top: 190px; }
+.pl { display: grid; grid-template-columns: 130px 1fr; align-items: baseline; padding: 26px 0 30px; position: relative; }
+.pl .n { color: rgba(246,245,241,.45); font-size: 20px; }
+.pl .t { font-size: 170px; }
+.rule { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--hair-d); transform-origin: 0 50%; }
+
+/* 7 outro */
+#s7 { -webkit-mask: url(../../../website/assets/morf-mark.png) center/0px no-repeat; mask: url(../../../website/assets/morf-mark.png) center/0px no-repeat; }
+#s7 .center { position: absolute; left: 0; right: 0; top: 280px; display: flex; flex-direction: column; align-items: center; }
+#s7 .word { font-size: 230px; }
+#s7 .line { margin-top: 56px; font-size: 52px; color: var(--ink2); letter-spacing: -.02em; }
+#s7 .pill { margin-top: 64px; display: inline-flex; align-items: center; height: 96px; padding: 0 52px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 40px; font-weight: 500; letter-spacing: -.015em; gap: 20px; }
+#s7 .pill .mono { font-size: 34px; letter-spacing: .04em; }
+#s7 .foot { position: absolute; left: 96px; right: 96px; bottom: 72px; display: flex; justify-content: space-between; color: var(--ink3); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 0: the mark arrives -->
+  <section class="scene paper" id="s0">
+    <div id="dot"></div>
+    <div class="center"><span class="mark" id="bigmark"></span><span id="bigword" class="split">morf</span></div>
+    <div id="tag" class="mono">The small jobs files need</div>
+    <span class="mark" id="zoom"></span>
+  </section>
+
+  <!-- 1: convert -->
+  <section class="scene ink" id="s1">
+    <div class="top mono"><span class="lab">01 / Convert</span><span class="word" style="font-size:30px"><span class="mark"></span><span>morf</span></span></div>
+    <div class="file display"><span class="split" id="fname">holiday</span><span id="roller"><span class="col"><span>.mov</span><span>.mp4</span><span>.gif</span><span>.webm</span><span>.mp3</span><span>.jpg</span><span>.avif</span></span></span><span class="sup serif" id="s1sup">(28)</span></div>
+    <div class="sub" id="s1sub">Into any format. Nothing leaves your computer.</div>
+    <div id="marquee" class="mono"></div>
+  </section>
+  <div class="edge" id="edge1"></div>
+
+  <!-- 2: compress -->
+  <section class="scene paper" id="s2">
+    <div class="top mono"><span class="lab">02 / Compress</span><span class="word" style="font-size:30px"><span class="mark"></span><span>morf</span></span></div>
+    <div id="count" class="display"><span id="num">268.4</span><span class="unit">MB</span></div>
+    <div id="pct" class="display">−95%</div>
+    <div id="track"><div id="bar"></div></div>
+    <div class="rows">
+      <div class="row"><span class="name">Podcast episode.wav</span><span class="mini"><i></i></span><span class="v" data-to="95">0%</span></div>
+      <div class="row"><span class="name">Team photo.png</span><span class="mini"><i></i></span><span class="v" data-to="90">0%</span></div>
+      <div class="row"><span class="name">Spring brochure.pdf</span><span class="mini"><i></i></span><span class="v" data-to="89">0%</span></div>
+    </div>
+  </section>
+
+  <!-- 3: dictate -->
+  <section class="scene ink" id="s3">
+    <div class="top mono"><span class="lab">03 / Dictate</span><span class="word" style="font-size:30px"><span class="mark"></span><span>morf</span></span></div>
+    <div id="keys" class="display"><span class="key" id="k1">Ctrl</span><span class="plus">+</span><span class="key" id="k2">Space</span></div>
+    <div id="wave"></div>
+    <div id="said" class="display"><span id="saidText"></span><span id="caret"></span></div>
+  </section>
+
+  <!-- 4: qr -->
+  <section class="scene paper" id="s4">
+    <div class="top mono"><span class="lab">04 / QR</span><span class="word" style="font-size:30px"><span class="mark"></span><span>morf</span></span></div>
+    <div id="qr"></div>
+    <div class="copy">
+      <div class="h display split" id="qrh">Scan me.</div>
+      <div class="p" id="qrp">Codes for links, Wi-Fi and contacts.<br>Or read one from a picture.</div>
+      <div id="url"><span class="mark" style="height:30px;color:var(--signal)"></span><span id="urlText"></span></div>
+    </div>
+  </section>
+
+  <!-- 5: the index -->
+  <section class="scene paper" id="s5">
+    <div class="top mono"><span class="lab">Twelve tools</span><span class="word" style="font-size:30px"><span class="mark"></span><span>morf</span></span></div>
+    <div id="list" class="display"></div>
+    <div class="fade" style="top:0;background:linear-gradient(var(--paper),transparent)"></div>
+    <div class="fade" style="bottom:0;background:linear-gradient(transparent,var(--paper))"></div>
+    <div class="side"><div class="mono" style="color:var(--ink3)" id="idxn">01</div><div id="blurb"></div></div>
+  </section>
+
+  <!-- 6: promises -->
+  <section class="scene ink" id="s6">
+    <div class="top mono"><span class="lab">Made to be trusted</span><span class="word" style="font-size:30px"><span class="mark"></span><span>morf</span></span></div>
+    <div class="lines">
+      <div class="pl"><span class="n mono">01</span><span class="clip"><span class="t display">Nothing uploaded.</span></span><i class="rule"></i></div>
+      <div class="pl"><span class="n mono">02</span><span class="clip"><span class="t display">No account.</span></span><i class="rule"></i></div>
+      <div class="pl"><span class="n mono">03</span><span class="clip"><span class="t display">Free, for good.</span></span><i class="rule"></i></div>
+    </div>
+  </section>
+
+  <!-- 7: end card, revealed through the mark -->
+  <section class="scene paper" id="s7">
+    <div class="center">
+      <div class="word split-word"><span class="mark" id="endmark"></span><span id="endword">morf</span></div>
+      <div class="line" id="endline">Free for Windows and macOS</div>
+      <div class="pill" id="endpill"><span>Download at</span><span class="mono">morf.click</span></div>
+    </div>
+    <div class="foot mono"><span>Convert · Dictate · Compress · QR · and eight more</span><span>Open source</span></div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+<script src="qr.js"></script>
+<script>
+// Everything runs on one paused timeline; the renderer seeks it frame by frame.
+const $ = (s) => document.querySelector(s)
+const $$ = (s) => [...document.querySelectorAll(s)]
+let seed = 7
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+
+// Split text into masked characters.
+function split(el) {
+  const text = el.textContent
+  el.innerHTML = ""
+  const chars = []
+  for (const c of text) {
+    const clip = document.createElement("span")
+    clip.className = "clip"
+    const ch = document.createElement("span")
+    ch.className = "ch"
+    ch.textContent = c === " " ? " " : c
+    clip.appendChild(ch)
+    el.appendChild(clip)
+    chars.push(ch)
+  }
+  return chars
+}
+
+// Marquee of every format.
+const formats = "MP4 · HEVC · AV1 · ProRes · WebM · MKV · GIF · MP3 · M4A · WAV · AIFF · FLAC · ALAC · Opus · OGG · WMA · AC3 · WavPack · MP2 · JPEG · PNG · WebP · AVIF · TIFF · BMP · ICO · PDF".split(" · ")
+$("#marquee").innerHTML = [...formats, ...formats, ...formats].map((f, i) => (i % 5 === 1 ? `<b>${f}</b>` : f)).join("&nbsp;&nbsp;·&nbsp;&nbsp;")
+
+// Waveform bars.
+const BARS = 72
+$("#wave").innerHTML = "<i></i>".repeat(BARS)
+const bars = $$("#wave i")
+
+// QR modules.
+const N = QR.n, M = 720 / N
+const qrEls = []
+const hole = (r, c) => Math.abs(r - (N - 1) / 2) <= 3.5 && Math.abs(c - (N - 1) / 2) <= 3.5
+for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+  if (QR.d[r * N + c] !== "1" || hole(r, c)) continue
+  const i = document.createElement("i")
+  i.style.cssText = `left:${c * M}px;top:${r * M}px;width:${M + 0.6}px;height:${M + 0.6}px`
+  $("#qr").appendChild(i)
+  qrEls.push({ el: i, r, c, d: Math.hypot(r - N / 2, c - N / 2) })
+}
+const qm = document.createElement("div")
+qm.id = "qrmark"
+const qs = 7 * M
+qm.style.cssText = `left:${(720 - qs) / 2}px;top:${(720 - qs) / 2}px;width:${qs}px;height:${qs}px`
+qm.innerHTML = '<span class="mark"></span>'
+$("#qr").appendChild(qm)
+
+// The index.
+const tools = [
+  ["Convert", 28, "Audio, video and images into any other format."], ["Dictate", 4, "Speak, and your words are typed into any app."],
+  ["Count", 12, "Words, reading time and a private grammar check."], ["Compress", 4, "Videos, audio, photos and PDFs, much smaller."],
+  ["QR", 5, "Codes for links and Wi-Fi, or read one."], ["PDF", 6, "Merge, split, organise, sign and protect."],
+  ["Cutout", null, "Remove the background from a photo."], ["Read", 7, "Pull the text out of pictures and scans."],
+  ["Resize", 4, "Exact sizes, with presets for social and web."], ["Rename", null, "Hundreds of files at once, with undo."],
+  ["Palette", 5, "Pick any colour on screen, or from a picture."], ["Compare", 3, "See exactly what changed between two texts."],
+]
+$("#list").innerHTML = tools.map(([n, c]) => `<div>${n}${c ? `<sup>(${c})</sup>` : ""}</div>`).join("")
+const rows = $$("#list div")
+
+const tl = gsap.timeline({ paused: true, defaults: { ease: "expo.out" } })
+const show = (id, at) => tl.set(id, { visibility: "visible" }, at)
+const hide = (id, at) => tl.set(id, { visibility: "hidden" }, at)
+
+/* ---- 0: the dot becomes the mark, the name rises, then we fly through the mark ---- */
+show("#s0", 0)
+tl.fromTo("#dot", { scale: 0 }, { scale: 1, duration: .7, ease: "back.out(3)" }, .15)
+tl.fromTo("#bigmark", { scale: .18, rotate: -24, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 1.1, ease: "expo.out" }, .75)
+tl.to("#dot", { scale: 4, opacity: 0, duration: .35, ease: "power2.in" }, .72)
+const wordChars = split($("#bigword"))
+tl.fromTo(".center", { x: 0 }, { x: 0, duration: .01 }, 0)
+tl.fromTo("#bigmark", { x: 300 }, { x: 0, duration: 1.1, ease: "expo.inOut" }, 1.25)
+tl.fromTo(wordChars, { yPercent: 115 }, { yPercent: 0, duration: 1, stagger: .06 }, 1.55)
+tl.fromTo("#tag", { opacity: 0, letterSpacing: ".6em" }, { opacity: 1, letterSpacing: ".32em", duration: 1.4, ease: "expo.out" }, 2.05)
+// Fly through: a copy of the mark in place of the real one grows until the screen is ink.
+tl.add(() => {}, 3.15)
+tl.set("#zoom", { visibility: "visible", x: () => $("#bigmark").getBoundingClientRect().left + $("#bigmark").offsetWidth / 2 - 960, scale: 1 }, 3.15)
+tl.set("#bigmark", { opacity: 0 }, 3.15)
+tl.to(["#bigword", "#tag"], { opacity: 0, duration: .3, ease: "power1.out" }, 3.15)
+tl.to("#zoom", { scale: 60, x: 0, duration: 1.0, ease: "expo.in" }, 3.2)
+show("#s1", 4.1)
+hide("#s0", 4.15)
+
+/* ---- 1: convert ---- */
+const fnChars = split($("#fname"))
+tl.fromTo("#s1 .top", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: .8 }, 4.25)
+tl.fromTo(fnChars, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: .045 }, 4.2)
+tl.fromTo("#roller", { yPercent: 110, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1 }, 4.5)
+const exts = 7
+for (let k = 1; k < exts; k++) tl.to("#roller .col", { yPercent: (-100 / exts) * k, duration: .55, ease: "back.inOut(1.6)" }, 5.1 + (k - 1) * .62)
+tl.fromTo("#s1sup", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .8 }, 5.0)
+tl.fromTo("#s1sub", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 5.3)
+tl.fromTo("#marquee", { x: 0 }, { x: -1800, duration: 7, ease: "none" }, 4.1)
+tl.fromTo("#marquee", { opacity: 0 }, { opacity: 1, duration: 1 }, 4.6)
+
+/* ---- 1 → 2: paper wipes in from the right behind a signal edge ---- */
+show("#s2", 9.7)
+tl.fromTo("#s2", { clipPath: "inset(0 0 0 100%)" }, { clipPath: "inset(0 0 0 0%)", duration: .9, ease: "expo.inOut" }, 9.7)
+tl.set("#edge1", { visibility: "visible" }, 9.7)
+tl.fromTo("#edge1", { left: 1920 }, { left: -26, duration: .9, ease: "expo.inOut" }, 9.7)
+tl.set("#edge1", { visibility: "hidden" }, 10.6)
+hide("#s1", 10.65)
+
+/* ---- 2: compress ---- */
+tl.fromTo("#s2 .top", { opacity: 0 }, { opacity: 1, duration: .6 }, 10.2)
+tl.fromTo("#count", { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1 }, 10.3)
+tl.fromTo("#track", { scaleX: 0, transformOrigin: "0 50%" }, { scaleX: 1, duration: 1, ease: "expo.inOut" }, 10.4)
+const num = { v: 268.4 }
+tl.fromTo(num, { v: 268.4 }, { v: 14.1, duration: 2.2, ease: "power3.inOut", onUpdate: () => ($("#num").textContent = num.v.toFixed(1)) }, 11.2)
+tl.fromTo("#bar", { width: "100%" }, { width: "5.25%", duration: 2.2, ease: "power3.inOut" }, 11.2)
+tl.fromTo("#pct", { scale: .4, opacity: 0, rotate: -8 }, { scale: 1, opacity: 1, rotate: 0, duration: .9, ease: "back.out(2.2)" }, 13.2)
+$$(".row").forEach((row, i) => {
+  const at = 13.4 + i * .28
+  const v = row.querySelector(".v")
+  const to = +v.dataset.to
+  const o = { p: 0 }
+  tl.fromTo(row, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .7 }, at - .5)
+  tl.fromTo(row.querySelector(".mini i"), { width: "100%" }, { width: 100 - to + "%", duration: 1.3, ease: "power3.inOut" }, at)
+  tl.fromTo(o, { p: 0 }, { p: to, duration: 1.3, ease: "power3.inOut", onUpdate: () => (v.textContent = o.p > 0.5 ? "−" + Math.round(o.p) + "%" : "0%") }, at)
+})
+
+/* ---- 2 → 3: ink opens from the centre ---- */
+show("#s3", 16.3)
+tl.fromTo("#s3", { clipPath: "circle(0% at 50% 56%)" }, { clipPath: "circle(120% at 50% 56%)", duration: 1.1, ease: "expo.inOut" }, 16.3)
+hide("#s2", 17.4)
+
+/* ---- 3: dictate ---- */
+tl.fromTo("#s3 .top", { opacity: 0 }, { opacity: 1, duration: .6 }, 16.9)
+tl.fromTo("#keys > *", { yPercent: 60, opacity: 0 }, { yPercent: 0, opacity: 1, duration: .9, stagger: .09 }, 16.9)
+const press = (on, at) =>
+  tl.to(["#k1", "#k2"], { y: on ? 12 : 0, boxShadow: on ? "0 0 0 rgba(246,245,241,.22)" : "0 12px 0 rgba(246,245,241,.22)", backgroundColor: on ? "#f6f5f1" : "rgba(246,245,241,0)", color: on ? "#141413" : "#f6f5f1", duration: .18, ease: "power2.out", stagger: .05 }, at)
+press(true, 17.9)
+const wave = { p: 0, amp: 0 }
+tl.fromTo(wave, { amp: 0 }, { amp: 1, duration: .5, ease: "power2.out" }, 18.0)
+tl.fromTo(wave, { p: 0 }, { p: 1, duration: 3.4, ease: "none", onUpdate: drawWave }, 17.9)
+tl.to(wave, { amp: 0.04, duration: .6, ease: "power2.in", onUpdate: drawWave }, 20.8)
+press(false, 21.0)
+function drawWave() {
+  const t = wave.p * 3.4
+  bars.forEach((b, i) => {
+    const syll = Math.abs(Math.sin(t * 6.2 + i * .19)) * (0.55 + 0.45 * Math.sin(t * 1.9 + i * .07))
+    const shape = Math.exp(-Math.pow((i - BARS / 2) / (BARS / 2.6), 2))
+    const h = 10 + wave.amp * 190 * Math.max(0.04, syll * shape + 0.08 * Math.abs(Math.sin(i * 1.7 + t * 11)))
+    b.style.height = h.toFixed(1) + "px"
+  })
+}
+const said = "Speak, and your words appear in any app."
+const typed = { n: 0 }
+tl.fromTo(typed, { n: 0 }, { n: said.length, duration: 1.9, ease: "none", onUpdate: () => ($("#saidText").textContent = said.slice(0, Math.round(typed.n))) }, 21.1)
+const blink = { t: 0 }
+tl.fromTo(blink, { t: 0 }, { t: 1, duration: 8, ease: "none", onUpdate: () => ($("#caret").style.opacity = Math.floor(blink.t * 8 * 2.2) % 2 && blink.t * 8 > 2.1 && typed.n >= said.length ? 0 : 1) }, 16.3)
+tl.fromTo("#caret", { opacity: 0 }, { opacity: 1, duration: .01 }, 21.0)
+
+/* ---- 3 → 4: paper rises from below ---- */
+show("#s4", 23.6)
+tl.fromTo("#s4", { clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0% 0 0 0)", duration: .9, ease: "expo.inOut" }, 23.6)
+tl.to("#s3 > *", { yPercent: -18, duration: .9, ease: "expo.inOut" }, 23.6)
+hide("#s3", 24.6)
+
+/* ---- 4: the code assembles ---- */
+tl.fromTo("#s4 .top", { opacity: 0 }, { opacity: 1, duration: .6 }, 24.2)
+qrEls.forEach((q) => {
+  const a = rnd() * Math.PI * 2, r = 500 + rnd() * 700
+  tl.fromTo(q.el, { x: Math.cos(a) * r, y: Math.sin(a) * r, rotate: (rnd() - .5) * 360, scale: .3, opacity: 0 },
+    { x: 0, y: 0, rotate: 0, scale: 1, opacity: 1, duration: 1.2, ease: "expo.out" }, 24.2 + q.d * .05 + rnd() * .12)
+})
+tl.fromTo("#qrmark", { scale: 0, rotate: -40 }, { scale: 1, rotate: 0, duration: .9, ease: "back.out(2.4)" }, 25.9)
+const qrh = split($("#qrh"))
+tl.fromTo(qrh, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: .05 }, 25.0)
+tl.fromTo("#qrp", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 1 }, 25.5)
+tl.fromTo("#url", { opacity: 0, scale: .8, transformOrigin: "0 50%" }, { opacity: 1, scale: 1, duration: .8, ease: "back.out(2)" }, 26.1)
+const url = "morf.click"
+const ut = { n: 0 }
+tl.fromTo(ut, { n: 0 }, { n: url.length, duration: .8, ease: "none", onUpdate: () => ($("#urlText").textContent = url.slice(0, Math.round(ut.n))) }, 26.4)
+tl.to("#qr", { scale: 1.03, duration: 3, ease: "sine.inOut" }, 25.6)
+
+/* ---- 4 → 5: the index pushes up from below ---- */
+show("#s5", 28.9)
+tl.fromTo("#s5", { yPercent: 100 }, { yPercent: 0, duration: 1, ease: "expo.inOut" }, 28.9)
+tl.to("#s4", { yPercent: -35, duration: 1, ease: "expo.inOut" }, 28.9)
+hide("#s4", 30.0)
+
+/* ---- 5: twelve tools scroll past; the one at the centre turns to ink ---- */
+const listY = { y: 560 }
+const H = 176
+tl.fromTo(listY, { y: 600 }, { y: 540 - H * 11.5, duration: 5.0, ease: "power2.inOut", onUpdate: drawList }, 29.0)
+function drawList() {
+  $("#list").style.transform = `translateY(${listY.y}px)`
+  let best = 0, bd = 1e9
+  rows.forEach((r, i) => {
+    const cy = listY.y + i * H + H / 2
+    const d = Math.abs(cy - 540)
+    if (d < bd) { bd = d; best = i }
+  })
+  rows.forEach((r, i) => (r.style.color = i === best ? "var(--ink)" : "var(--ghost)"))
+  $("#blurb").textContent = tools[best][2]
+  $("#idxn").textContent = String(best + 1).padStart(2, "0") + " / 12"
+}
+tl.fromTo("#s5 .top, #s5 .side", { opacity: 0 }, { opacity: 1, duration: .8 }, 29.5)
+
+/* ---- 5 → 6: ink slides across from the left ---- */
+show("#s6", 33.9)
+tl.fromTo("#s6", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: .9, ease: "expo.inOut" }, 33.9)
+hide("#s5", 34.9)
+
+/* ---- 6: three promises ---- */
+tl.fromTo("#s6 .top", { opacity: 0 }, { opacity: 1, duration: .6 }, 34.5)
+$$(".pl").forEach((p, i) => {
+  const at = 34.6 + i * .62
+  tl.fromTo(p.querySelector(".t"), { yPercent: 105 }, { yPercent: 0, duration: 1.1 }, at)
+  tl.fromTo(p.querySelector(".n"), { opacity: 0 }, { opacity: 1, duration: .6 }, at + .1)
+  tl.fromTo(p.querySelector(".rule"), { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.inOut" }, at - .1)
+})
+
+tl.fromTo("#s6 .lines", { scale: 1, transformOrigin: "0 50%" }, { scale: 1.045, duration: 4.4, ease: "sine.inOut" }, 34.4)
+tl.fromTo("#s1 .file", { x: 0 }, { x: 40, duration: 5.6, ease: "sine.inOut" }, 4.2)
+tl.fromTo("#count", { x: 0 }, { x: 30, duration: 5.4, ease: "sine.inOut" }, 10.4)
+tl.fromTo("#s7 .center", { scale: 1.04 }, { scale: 1, duration: 4.4, ease: "expo.out" }, 39.4)
+
+/* ---- 6 → 7: the end card opens through the mark ---- */
+show("#s7", 38.2)
+const mk = { s: 0 }
+tl.fromTo(mk, { s: 0 }, { s: 9000, duration: 1.3, ease: "expo.in", onUpdate: () => {
+  $("#s7").style.webkitMaskSize = mk.s + "px"
+  $("#s7").style.maskSize = mk.s + "px"
+} }, 38.2)
+tl.set("#s7", { webkitMaskImage: "none", maskImage: "none" }, 39.55)
+hide("#s6", 39.6)
+
+/* ---- 7: end card ---- */
+const endChars = split($("#endword"))
+tl.fromTo("#endmark", { scale: .2, rotate: -30, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 1.1, ease: "back.out(1.8)" }, 39.1)
+tl.fromTo(endChars, { yPercent: 115 }, { yPercent: 0, duration: 1, stagger: .06 }, 39.3)
+tl.fromTo("#endline", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 39.9)
+tl.fromTo("#endpill", { opacity: 0, scale: .7 }, { opacity: 1, scale: 1, duration: .9, ease: "back.out(2)" }, 40.3)
+tl.fromTo("#s7 .foot", { opacity: 0 }, { opacity: 1, duration: 1 }, 40.6)
+tl.to({}, { duration: 2.6 }, 41.0)
+
+window.DURATION = tl.duration()
+window.seek = (t) => { tl.seek(t, false); return true }
+window.ready = document.fonts.ready.then(() => { drawWave(); drawList(); tl.seek(0); return DURATION })
+</script>
+</body>
+</html>
