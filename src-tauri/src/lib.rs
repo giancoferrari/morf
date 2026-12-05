@@ -345,8 +345,8 @@ fn save_bytes(path: String, data: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn save_beside(beside: String, suffix: String, ext: String, data: String, text: bool) -> Result<String, String> {
-    extra::save_beside(&beside, &suffix, &ext, &data, text).map_err(|e| e.to_string())
+fn save_beside(beside: String, suffix: String, ext: String, data: String, text: bool, out_dir: Option<String>) -> Result<String, String> {
+    extra::save_beside(&beside, &suffix, &ext, &data, text, out_dir.as_deref()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -365,8 +365,8 @@ fn delete_cutout_model(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn folder_beside(beside: String, suffix: String) -> Result<String, String> {
-    extra::folder_beside(&beside, &suffix).map_err(|e| e.to_string())
+fn folder_beside(beside: String, suffix: String, out_dir: Option<String>) -> Result<String, String> {
+    extra::folder_beside(&beside, &suffix, out_dir.as_deref()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

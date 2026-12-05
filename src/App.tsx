@@ -197,10 +197,12 @@ function ChooseTool({
   const kinds = new Set(pending?.infos.map((i) => i.kind))
   const onlyImages = !!pending && pending.infos.every((i) => i.kind === "image")
   const onlyPdfs = !!pending && pending.infos.every((i) => i.kind === "pdf")
-  const choices: ToolId[] = onlyPdfs ? ["pdf", "compress", "ocr"] : onlyImages ? ["convert", "compress", "resize", "ocr"] : ["convert", "compress"]
+  const choices: ToolId[] = onlyPdfs ? ["pdf", "convert", "compress", "ocr"] : onlyImages ? ["convert", "compress", "resize", "ocr"] : ["convert", "compress"]
   const reason = (id: ToolId) =>
     id === "convert"
-      ? kinds.has("document") || kinds.has("font")
+      ? onlyPdfs
+        ? "Turn the pages into images or text"
+        : kinds.has("document") || kinds.has("font")
         ? "Change the format (documents and fonts are coming)"
         : "Change the format"
       : id === "resize"

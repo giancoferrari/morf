@@ -246,8 +246,8 @@ export const pdfPasswords = {
   needsPassword: (path: string): Promise<boolean> => (inTauri ? invoke("pdf_needs_password", { path }) : Promise.resolve(false)),
 }
 
-/** A new folder beside `path` for many outputs. In the browser preview, a pretend path. */
-export async function folderBeside(path: string, suffix: string): Promise<string> {
+/** A new folder beside `path` (or in `outDir`) for many outputs. In the browser preview, a pretend path. */
+export async function folderBeside(path: string, suffix: string, outDir?: string | null): Promise<string> {
   if (!inTauri) return path.replace(/\.[^.\\/]+$/, suffix)
-  return invoke("folder_beside", { beside: path, suffix })
+  return invoke("folder_beside", { beside: path, suffix, outDir: outDir ?? null })
 }

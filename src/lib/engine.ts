@@ -25,12 +25,13 @@ export type OptionKey =
   | "gifFps"
   | "imageQuality"
   | "maxSize"
+  | "pageDpi"
 
 export interface Target {
   id: string
   label: string
   ext: string
-  group: "audio" | "video" | "image"
+  group: "audio" | "video" | "image" | "text"
   /** Kinds of input this target can be made from. */
   accepts: Kind[]
   options: OptionKey[]
@@ -75,6 +76,8 @@ export interface JobSettings {
   gifFps?: string
   imageQuality?: number
   maxSize?: string
+  /** PDF pages to pictures: dots per inch. */
+  pageDpi?: string
   // compression
   level?: "light" | "balanced" | "strong"
   targetMB?: number | null
@@ -181,8 +184,16 @@ export function registerBrowserFiles(files: File[]): string[] {
 
 let catalogCache: Promise<Target[]> | null = null
 
+/** PDFs are drawn in the window (pdf.js), not by the engine: see `pdfconvert.ts`. */
+const PDF_TARGETS: Target[] = [
+  { id: "from-pdf-png", label: "PNG", ext: "png", group: "image", accepts: ["pdf"], options: ["pageDpi"], lossless: true },
+  { id: "from-pdf-jpeg", label: "JPEG", ext: "jpg", group: "image", accepts: ["pdf"], options: ["pageDpi", "imageQuality"] },
+  { id: "from-pdf-txt", label: "Text", detail: "TXT", ext: "txt", group: "text", accepts: ["pdf"], options: [] },
+]
+export const isWindowTarget = (id: string) => id.startsWith("from-pdf-")
+
 export function catalog(): Promise<Target[]> {
-  catalogCache ??= inTauri ? invoke<Target[]>("catalog") : Promise.resolve(MOCK_TARGETS)
+  catalogCache ??= (inTauri ? invoke<Target[]>("catalog") : Promise.resolve(MOCK_TARGETS)).then((list) => [...list, ...PDF_TARGETS])
   return catalogCache
 }
 
@@ -574,14 +585,14 @@ export const files = {
     await invoke("save_bytes", { path, data: toBase64(bytes) })
     return path
   },
-  /** Saves next to `beside` as "name<suffix>.ext", never replacing anything. */
-  saveBeside: async (beside: string, suffix: string, ext: string, data: Uint8Array | string): Promise<string> => {
+  /** Saves next to `beside` (or into `outDir`) as "name<suffix>.ext", never replacing anything. */
+  saveBeside: async (beside: string, suffix: string, ext: string, data: Uint8Array | string, outDir?: string | null): Promise<string> => {
     if (!inTauri) {
       browserDownload(`file${suffix}.${ext}`, data)
       return beside.replace(/\.[^.\/]+$/, `${suffix}.${ext}`)
     }
     const text = typeof data === "string"
-    return invoke("save_beside", { beside, suffix, ext, data: text ? data : toBase64(data as Uint8Array), text })
+    return invoke("save_beside", { beside, suffix, ext, data: text ? data : toBase64(data as Uint8Array), text, outDir: outDir ?? null })
   },
   rename: async (pairs: { from: string; to: string }[]): Promise<{ from: string; to: string; ok: boolean; error?: string }[]> =>
     inTauri ? invoke("rename_files", { pairs }) : pairs.map((p) => ({ ...p, ok: true })),

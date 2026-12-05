@@ -8,7 +8,7 @@ import { getPrefs, loadJSON, saveJSON, usePrefs } from "@/lib/prefs"
 import { addPaths, clearQueue, removeItem, runQueue, stopQueue, useQueue } from "@/lib/queue"
 import { cn, formatBytes } from "@/lib/utils"
 
-const GROUP_LABEL: Record<Target["group"], string> = { video: "Video", audio: "Audio", image: "Image" }
+const GROUP_LABEL: Record<Target["group"], string> = { video: "Video", audio: "Audio", image: "Image", text: "Text" }
 
 export function ConvertScreen({ dragging }: { dragging: boolean }) {
   const { items, running } = useQueue("convert")
@@ -35,7 +35,15 @@ export function ConvertScreen({ dragging }: { dragging: boolean }) {
   // Pick a sensible default when the selection changes and the current choice no longer fits.
   useEffect(() => {
     if (!targets.length || (targetId && targets.some((t) => t.id === targetId))) return
-    const first = kinds.includes("video") ? "mp4-h264" : kinds.includes("audio") ? "mp3" : kinds.includes("image") ? "jpeg" : targets[0].id
+    const first = kinds.includes("video")
+      ? "mp4-h264"
+      : kinds.includes("audio")
+        ? "mp3"
+        : kinds.includes("image")
+          ? "jpeg"
+          : kinds.includes("pdf")
+            ? "from-pdf-png"
+            : targets[0].id
     setTargetId(targets.find((t) => t.id === first)?.id ?? targets[0].id)
   }, [targets, targetId, kinds])
 
@@ -63,7 +71,7 @@ export function ConvertScreen({ dragging }: { dragging: boolean }) {
 
   const total = items.reduce((n, i) => n + i.file.size, 0)
   const done = items.filter((i) => i.state === "done").length
-  const groups = (["video", "audio", "image"] as const)
+  const groups = (["video", "audio", "image", "text"] as const)
     .map((g) => ({ g, list: targets.filter((t) => t.group === g) }))
     .filter((x) => x.list.length)
 
@@ -88,13 +96,13 @@ export function ConvertScreen({ dragging }: { dragging: boolean }) {
         }
       >
         <p className="max-w-[34ch] text-[13px]/[19px] text-ink-3">
-          Audio, video and images into any other format. The new file appears next to the original; nothing is
-          overwritten.
+          Audio, video, images and PDFs into any other format. The new file appears next to the original; nothing
+          is overwritten.
         </p>
       </ToolHeader>
 
       {items.length === 0 ? (
-        <DropArea shellHint dragging={dragging} kinds={["Audio", "Video", "Images"]} onPaths={(p) => void addPaths("convert", p)} />
+        <DropArea shellHint dragging={dragging} kinds={["Audio", "Video", "Images", "PDF"]} onPaths={(p) => void addPaths("convert", p)} />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-12 gap-x-5 border-t border-hair">
           {/* Files */}
@@ -120,7 +128,7 @@ export function ConvertScreen({ dragging }: { dragging: boolean }) {
               {targets.length === 0 ? (
                 <p className="py-6 text-[13px] text-ink-3">
                   {kinds.length > 1
-                    ? "These files can't become one common format. Convert images separately from audio and video."
+                    ? "These files can't become one common format. Convert each kind of file on its own."
                     : "Nothing to convert these files into yet."}
                 </p>
               ) : (

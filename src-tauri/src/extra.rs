@@ -101,9 +101,9 @@ pub fn save_bytes(path: &str, data: &str) -> Result<()> {
 
 /// Saves next to `beside` as `stem suffix.ext`, never replacing anything; Downloads when the
 /// folder is read-only. Returns the path used.
-pub fn save_beside(beside: &str, suffix: &str, ext: &str, data: &str, text: bool) -> Result<String> {
+pub fn save_beside(beside: &str, suffix: &str, ext: &str, data: &str, text: bool, out_dir: Option<&str>) -> Result<String> {
     let input = Path::new(beside);
-    let (dir, _) = paths::output_dir(input, None);
+    let (dir, _) = paths::output_dir(input, out_dir.map(Path::new));
     let stem = format!("{}{}", paths::stem_of(input), suffix);
     let out = paths::unique_path(&dir, &stem, ext);
     let bytes = if text { data.as_bytes().to_vec() } else { b64(data)? };
@@ -118,9 +118,9 @@ pub fn save_beside(beside: &str, suffix: &str, ext: &str, data: &str, text: bool
 
 /// Makes a new folder next to `beside`, named `stem suffix` (numbered if taken), for tools that
 /// write many files at once (PDF split). Returns its path.
-pub fn folder_beside(beside: &str, suffix: &str) -> Result<String> {
+pub fn folder_beside(beside: &str, suffix: &str, out_dir: Option<&str>) -> Result<String> {
     let input = Path::new(beside);
-    let (dir, _) = paths::output_dir(input, None);
+    let (dir, _) = paths::output_dir(input, out_dir.map(Path::new));
     let stem = format!("{}{}", paths::stem_of(input), suffix);
     let mut n = 1;
     loop {

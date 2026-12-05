@@ -95,7 +95,7 @@ function bitrateOptions(target: Target) {
   return opts([["auto", "Auto"], ["320", "320 kbps"], ["256", "256 kbps"], ["192", "192 kbps"], ["128", "128 kbps"], ["96", "96 kbps"]])
 }
 
-export const DEFAULTS: Required<Pick<JobSettings, "bitrate" | "sampleRate" | "channels" | "bitDepth" | "quality" | "resolution" | "fps" | "keepAudio" | "gifWidth" | "gifFps" | "imageQuality" | "maxSize">> = {
+export const DEFAULTS: Required<Pick<JobSettings, "bitrate" | "sampleRate" | "channels" | "bitDepth" | "quality" | "resolution" | "fps" | "keepAudio" | "gifWidth" | "gifFps" | "imageQuality" | "maxSize" | "pageDpi">> = {
   bitrate: "auto",
   sampleRate: "source",
   channels: "source",
@@ -108,6 +108,7 @@ export const DEFAULTS: Required<Pick<JobSettings, "bitrate" | "sampleRate" | "ch
   gifFps: "15",
   imageQuality: 82,
   maxSize: "original",
+  pageDpi: "150",
 }
 
 export function OptionsForm({
@@ -251,6 +252,17 @@ export function OptionsForm({
               value={s.maxSize}
               options={opts([["original", "Original"], ["4096", "4096 px"], ["2560", "2560 px"], ["1920", "1920 px"], ["1280", "1280 px"], ["800", "800 px"]])}
               onChange={(v) => onChange({ maxSize: v })}
+            />
+          </SettingsRow>
+        )
+      case "pageDpi":
+        return (
+          <SettingsRow key={key} label="Resolution" description="150 dpi suits screens; 300 dpi is print sharp.">
+            <SettingsSegmented
+              size="xs"
+              value={s.pageDpi}
+              onValueChange={(v) => onChange({ pageDpi: v })}
+              options={["72", "150", "200", "300"].map((v) => ({ value: v, label: v }))}
             />
           </SettingsRow>
         )
