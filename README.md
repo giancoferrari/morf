@@ -39,19 +39,18 @@
 
 | | |
 |---|---|
-| **Convert** | Audio, video and images into **28 formats**: MP4 (H.264, HEVC, AV1), MOV ProRes, WebM, MKV, GIF, MP3, AAC, FLAC, ALAC, Opus, WAV, JPEG, PNG, WebP, AVIF, TIFF, ICO, PDF and more. Uses your graphics card (NVENC, Quick Sync, AMF) when it can. |
-| **Compress** | Video, audio, photos and PDFs. **Light**, **Balanced**, **Strong**, or **fit to a size** (8 MB for Discord, 16 MB for WhatsApp, 25 MB for email). Print PDFs keep their CMYK colour. |
+| **Convert** | Audio, video and images into **28 formats**: MP4 (H.264, HEVC, AV1), MOV ProRes, WebM, MKV, GIF, MP3, AAC, FLAC, ALAC, Opus, WAV, JPEG, PNG, WebP, AVIF, TIFF, ICO, PDF and more. PDFs become one PNG or JPEG per page, or plain text. Uses your graphics card (NVENC, Quick Sync, AMF) when it can. |
 | **Dictate** | Hold <kbd>Ctrl</kbd> <kbd>Space</kbd>, speak, let go: your words are typed into any app. Local speech models (Parakeet, Whisper), filler-word removal, custom vocabulary, and recordings to text and subtitles. |
 | **Count** | Words, characters, reading and speaking time, reading level, keyword density, case changes, goals, and an offline grammar check. Your draft is kept between sessions. |
-| **Read** | Text out of photos, screenshots and scanned PDFs. Paste a screenshot with <kbd>Ctrl</kbd> <kbd>V</kbd>. |
+| **Compress** | Video, audio, photos and PDFs. **Light**, **Balanced**, **Strong**, or **fit to a size** (8 MB for Discord, 16 MB for WhatsApp, 25 MB for email). Print PDFs keep their CMYK colour. |
+| **QR** | Make codes for links, Wi-Fi, email and phone, or read one from a picture. |
+| **PDF** | Merge PDFs and pictures, split, reorder, turn and remove pages, sign, and add or remove a password (AES-256). |
 | **Cutout** | Remove the background from a photo and save a transparent PNG at full resolution. |
+| **Read** | Text out of photos, screenshots and scanned PDFs. Paste a screenshot with <kbd>Ctrl</kbd> <kbd>V</kbd>. |
 | **Resize** | Batch fit, fill, pad or scale images, with presets for Instagram, stories, HD and the web. |
 | **Rename** | Rename hundreds of files with a pattern, numbers, dates, find and replace. Preview first, undo after. |
-| **Compare** | What changed between two texts, by word, line or character. |
-| **QR** | Make codes for links, Wi-Fi, email and phone, or read one from a picture. |
 | **Palette** | Pick any colour on screen, see it in HEX, RGB, HSL, OKLCH and CMYK with contrast scores, or pull a palette from a picture. |
-
-Still to come: a PDF toolkit, archives, metadata, and **recipes** that chain tools on a watch folder.
+| **Compare** | What changed between two texts, by word, line or character. |
 
 <table>
   <tr>
