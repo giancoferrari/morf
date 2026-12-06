@@ -115,7 +115,7 @@ To dictate, open **Dictate**, download a model (Parakeet V3 is a good start, 740
 |---|---|
 | <kbd>Ctrl</kbd> <kbd>K</kbd> | Search tools and actions |
 | <kbd>Ctrl</kbd> <kbd>Space</kbd> | Dictate anywhere (when on) |
-| <kbd>Ctrl</kbd> <kbd>1</kbd> … <kbd>9</kbd> | Convert, Compress, Count, Dictate, Resize, Rename, Compare, QR, Palette |
+| <kbd>Ctrl</kbd> <kbd>1</kbd> … <kbd>9</kbd> | Convert, Dictate, Count, Compress, QR, PDF, Cutout, Read, Resize |
 | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>Enter</kbd> | Move through the index and open a tool |
 | <kbd>Ctrl</kbd> <kbd>,</kbd> | Settings |
 | <kbd>Esc</kbd> | Back to the index |
@@ -160,14 +160,15 @@ Rust engine, with a bundled static [ffmpeg](https://ffmpeg.org) for audio and vi
 
 | Path | What's in it |
 |---|---|
-| `src/screens` | Index, Convert, Compress, Count |
+| `src/screens` | The index and one screen per tool |
 | `src/components/shell` | Title bar, command palette, settings |
 | `src/components/ui` | Shared controls, including the settings panel from [chatcn](https://chatcn.dev) |
 | `src/lib/engine.ts` | The bridge to Rust, with a browser mock for design work |
 | `src/lib/textstats.ts` | Count's measures |
+| `src/lib/pdf.ts`, `pdfconvert.ts` | PDF pages: merge, split, organise, sign, and Convert's pages to images or text (pdf-lib, pdf.js) |
 | `src-tauri/src/av.rs` | ffmpeg arguments for every audio and video format, and compression |
 | `src-tauri/src/img.rs` | Image decoding, resizing and encoders |
-| `src-tauri/src/pdf.rs` | PDF compression |
+| `src-tauri/src/pdf.rs`, `pdfsec.rs` | PDF compression, and AES-256 passwords |
 | `src-tauri/src/jobs.rs` | One job per file: progress, Stop, clean-up, fit-to-size |
 | `src-tauri/src/probe.rs` | Works out what a file really is |
 | `src-tauri/src/shell.rs` | The Explorer right-click menu |
