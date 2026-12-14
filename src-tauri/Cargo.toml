@@ -1,6 +1,6 @@
 [package]
 name = "morf"
-version = "0.3.1"
+version = "0.4.0"
 description = "Morf: convert, compress and count, all on your computer."
 authors = ["Morf contributors"]
 license = "GPL-3.0-or-later"
@@ -58,6 +58,10 @@ tauri-plugin-autostart = "2"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+windows = { version = "0.62", features = [
+  "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant",
+  "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"
+] }
 
 # On Macs, dictation runs on the graphics chip through Metal, as in Handy.
 [target.'cfg(target_os = "macos")'.dependencies]

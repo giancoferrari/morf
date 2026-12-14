@@ -12,8 +12,11 @@ mod pdf;
 mod pdfsec;
 mod picker;
 mod probe;
+mod selection;
 mod shell;
+mod shortcuts;
 mod tools;
+mod wheel;
 
 use std::sync::{Arc, Mutex};
 
@@ -224,22 +227,23 @@ fn dictation_settings(app: AppHandle) -> dictate::DictationSettings {
 
 #[tauri::command]
 fn set_dictation_settings(app: AppHandle, settings: dictate::DictationSettings) -> Result<(), String> {
-    dictate::save_settings(&app, &settings).map_err(|e| e.to_string())?;
-    apply_dictation(&app, &settings)
+    let previous = dictate::load_settings(&app);
+    apply_dictation(&app, &settings)?;
+    if let Err(e) = dictate::save_settings(&app, &settings) {
+        let _ = apply_dictation(&app, &previous);
+        return Err(e.to_string());
+    }
+    update_tray(&app);
+    Ok(())
 }
 
 /// Registers (or removes) the global shortcut to match the settings.
 fn apply_dictation(app: &AppHandle, settings: &dictate::DictationSettings) -> Result<(), String> {
-    use tauri_plugin_global_shortcut::GlobalShortcutExt;
-    let gs = app.global_shortcut();
-    let _ = gs.unregister_all();
+    shortcuts::set(app, shortcuts::Feature::Dictate, settings.enabled.then_some(settings.shortcut.as_str()))?;
     dictate::ENABLED.store(settings.enabled, std::sync::atomic::Ordering::SeqCst);
     if settings.enabled {
-        gs.register(settings.shortcut.as_str())
-            .map_err(|e| format!("Couldn't use {} as the shortcut: {e}. Another app may already use it.", settings.shortcut))?;
         app.state::<dictate::Shared>().preload();
     }
-    update_tray(app);
     Ok(())
 }
 
@@ -523,21 +527,9 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         // "Open at sign-in": starts quietly in the tray (see `--autostart` in setup).
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
-        .plugin(
-            tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _shortcut, event| {
-                    use tauri_plugin_global_shortcut::ShortcutState;
-                    if !dictate::ENABLED.load(std::sync::atomic::Ordering::SeqCst) {
-                        return;
-                    }
-                    let d = app.state::<dictate::Shared>();
-                    match event.state() {
-                        ShortcutState::Pressed => d.press(),
-                        ShortcutState::Released => d.release(),
-                    }
-                })
-                .build(),
-        )
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .manage(shortcuts::Bindings::default())
+        .manage(wheel::Wheel::default())
         .manage(Mutex::new(first))
         .manage(Arc::new(jobs::Jobs::default()))
         .manage(picker::Picker::default())
@@ -562,16 +554,24 @@ pub fn run() {
             if let Err(e) = apply_dictation(&handle, &settings) {
                 log::warn!("{e}");
             }
+            update_tray(&handle);
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "wheel" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.emit_to("wheel", "morf://wheel-dismiss", ());
+                }
+                return;
+            }
             if window.label() != "main" {
                 return;
             }
             match event {
-                // With dictation on, closing the window keeps Morf in the tray so the shortcut works.
+                // Both global tools stay available while the main window is hidden.
                 tauri::WindowEvent::CloseRequested { api, .. } => {
-                    if dictate::ENABLED.load(std::sync::atomic::Ordering::SeqCst) {
+                    if dictate::ENABLED.load(std::sync::atomic::Ordering::SeqCst) || wheel::enabled(window.app_handle()) {
                         api.prevent_close();
                         let _ = window.hide();
                     } else {
@@ -591,6 +591,11 @@ pub fn run() {
             cancel_job,
             take_launch_files,
             set_shell_menu,
+            wheel::set_wheel_shortcut,
+            wheel::wheel_preview,
+            wheel::wheel_request,
+            wheel::wheel_present,
+            wheel::wheel_close,
             dictation_settings,
             set_dictation_settings,
             dictation_models,

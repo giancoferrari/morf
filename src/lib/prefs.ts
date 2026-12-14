@@ -64,6 +64,12 @@ export function getPrefs() {
   return state
 }
 
+/** Separate webviews keep their own React store, but share the same localStorage. */
+export function refreshPrefs() {
+  state = load()
+  listeners.forEach((l) => l())
+}
+
 export function usePrefs(): Prefs {
   return useSyncExternalStore(
     (l) => {

@@ -1,0 +1,179 @@
+html.wheel-root,
+.wheel-root body,
+.wheel-root #root {
+  background: transparent;
+}
+
+.wheel-stage {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--ink);
+  animation: wheel-show 180ms var(--ease-out) both;
+}
+
+.wheel-stage.is-closing {
+  animation: wheel-hide 105ms ease-out both;
+  pointer-events: none;
+}
+
+.wheel-disc,
+.wheel-note {
+  position: relative;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--hair), 0 2px 6px #0001, 0 9px 28px -5px #0003;
+}
+
+.wheel-disc {
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  isolation: isolate;
+  cursor: pointer;
+}
+
+.wheel-dial {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wheel-arc {
+  transform-origin: 220px 220px;
+  transition: transform 165ms var(--ease-out), opacity 90ms ease;
+}
+
+.wheel-item,
+.wheel-hub {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  cursor: pointer;
+}
+
+.wheel-item {
+  /* The entire sector is a target, all the way to its radial boundaries. */
+  pointer-events: none;
+  gap: 5px;
+  width: 122px;
+  height: 80px;
+  margin: -40px -61px;
+  color: var(--ink-3);
+  animation: wheel-label 180ms var(--ease-out) calc(var(--i) * 9ms) both;
+  transition: color 100ms ease;
+}
+
+.wheel-item .label {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wheel-name {
+  font-size: 22px;
+  font-weight: 540;
+  line-height: 1;
+  letter-spacing: -.043em;
+  transition: transform 145ms var(--ease-out);
+}
+
+.wheel-name sup {
+  font: 400 12px var(--font-serif);
+  margin-left: 3px;
+  top: -.68em;
+  letter-spacing: normal;
+}
+
+.wheel-name.is-long {
+  font-size: 19px;
+}
+
+.wheel-item.is-active {
+  color: var(--ink);
+}
+
+.wheel-item.is-active .wheel-name {
+  transform: scale(1.075);
+}
+
+.wheel-disc:active .wheel-item.is-active .wheel-name {
+  transform: scale(.97);
+}
+
+.wheel-hub {
+  inset: 134px;
+  border-radius: 50%;
+  transition: background-color 140ms ease;
+}
+
+.wheel-hub:active {
+  background-color: var(--paper-3);
+}
+
+.wheel-file {
+  max-width: 148px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 19px;
+  letter-spacing: -.035em;
+  margin: 10px 0 2px;
+  font-weight: 540;
+}
+
+.wheel-hint.label {
+  font-size: 9px;
+  letter-spacing: .045em;
+  color: var(--ink-3);
+}
+
+.wheel-note {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 26px 30px;
+  gap: 14px;
+  width: 312px;
+  border-radius: 24px;
+  text-align: center;
+  animation: wheel-show 170ms var(--ease-out) both;
+}
+
+.wheel-button {
+  background-color: var(--ink);
+  color: var(--paper);
+  border-radius: 99px;
+  font-size: 15px;
+  font-weight: 510;
+  cursor: pointer;
+  padding: 7px 22px;
+  transition: transform 120ms var(--ease-out);
+}
+
+.wheel-button:active { transform: scale(.96); }
+
+@keyframes wheel-show {
+  from { opacity: 0; transform: scale(.93); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes wheel-hide {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.97); }
+}
+
+@keyframes wheel-label {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+html[data-reduce-motion] .wheel-stage,
+html[data-reduce-motion] .wheel-stage * {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-stage, .wheel-stage * { animation: none; transition: none; }
+}

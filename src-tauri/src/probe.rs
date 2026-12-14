@@ -99,7 +99,8 @@ pub fn sniff(head: &[u8]) -> Option<Kind> {
     None
 }
 
-pub async fn inspect(path_str: &str) -> FileInfo {
+/// A header-only pass for the wheel. Do not start a decoder on every selected file.
+pub fn inspect_header(path_str: &str) -> FileInfo {
     let path = Path::new(path_str);
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or(path_str).to_string();
     let ext = crate::paths::ext_of(path);
@@ -142,6 +143,13 @@ pub async fn inspect(path_str: &str) -> FileInfo {
         (named, _) => named,
     };
 
+    info
+}
+
+pub async fn inspect(path_str: &str) -> FileInfo {
+    let path = Path::new(path_str);
+    let mut info = inspect_header(path_str);
+    let ext = &info.ext;
     match info.kind {
         Kind::Audio | Kind::Video => {
             let m = crate::av::probe(path).await;

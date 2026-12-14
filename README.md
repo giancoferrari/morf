@@ -108,6 +108,13 @@ To add **Convert with Morf** and **Compress with Morf** to Explorer's right-clic
 
 To dictate, open **Dictate**, download a model (Parakeet V3 is a good start, 740 MB) and switch it on. With dictation on, closing the window keeps Morf in the tray so the shortcut keeps working.
 
+## Morf Wheel
+
+Open **Settings → Shortcuts** to try Morf Wheel with a file or switch it on. You can customise the Wheel shortcut, search, settings, navigation and every tool there. Change the dictation shortcut in **Dictate**. While Wheel is on, Morf stays in the tray or menu bar when you close the window.
+
+Select one or more files on the desktop, in Finder or in File Explorer. Hold **⌘ Shift M** on Mac or **Ctrl Shift M** on Windows, point to an action and release. On Mac, allow Morf to read your Finder selection when prompted.
+
+Release over **Compress** for a balanced copy. To pick a compression level, tap the shortcut and click **Compress** instead. Quick actions keep the originals. Tools like **Sign** open in Morf with your selection ready. Use the arrows and Enter to choose, or Escape to go back or close.
 
 ## Keyboard
 

@@ -46,6 +46,7 @@ export function CommandPalette({
     }))
     const actions: Command[] = [
       { id: "settings", label: "Settings", hint: "Output folder, theme, startup, shortcuts", section: "Actions", run: () => onSettings(), keywords: "settings preferences options" },
+      { id: "wheel", label: "Morf Wheel", hint: "Try the wheel or change its shortcut", section: "Actions", run: () => onSettings("shortcuts"), keywords: "wheel desktop files finder explorer shortcut radial" },
       {
         id: "updates",
         label: "Check for updates",

@@ -3,6 +3,10 @@ import { Check, Copy, Mic } from "lucide-react"
 import { ToolHeader } from "@/components/files"
 import { Select } from "@/components/options"
 import { Button } from "@/components/ui/button"
+import { keysOf } from "@/lib/shortcuts"
+import { ShortcutButton } from "@/components/shell/ShortcutButton"
+import { shortcutConflict } from "@/lib/appShortcuts"
+import { useHandoff } from "@/lib/handoff"
 import { SettingsRow, SettingsSegmented, SettingsSwitch } from "@/components/ui/settings-panel"
 import { dictation, pickFiles, type DictationEvent, type DictationSettings, type HistoryItem, type SpeechModel } from "@/lib/engine"
 import { announceSaved } from "@/lib/saved"
@@ -27,38 +31,6 @@ const LANGUAGES: [string, string][] = [
   ["hi", "Hindi"],
 ]
 
-/** "ctrl+shift+space" → ["Ctrl", "Shift", "Space"] for the key caps. */
-function keysOf(shortcut: string): string[] {
-  return shortcut.split("+").map((k) => {
-    const l = k.toLowerCase()
-    if (l === "ctrl" || l === "control") return "Ctrl"
-    if (l === "alt" || l === "option") return navigator.userAgent.includes("Mac") ? "⌥" : "Alt"
-    if (l === "shift") return "Shift"
-    if (l === "super" || l === "meta" || l === "cmd" || l === "command") return navigator.userAgent.includes("Mac") ? "⌘" : "Win"
-    return l.length === 1 ? l.toUpperCase() : l[0].toUpperCase() + l.slice(1)
-  })
-}
-
-/** Turns a keydown into the plugin's shortcut syntax. Needs a modifier and a non-modifier key. */
-function comboFrom(e: React.KeyboardEvent): string | null {
-  const mods: string[] = []
-  if (e.ctrlKey) mods.push("ctrl")
-  if (e.altKey) mods.push("alt")
-  if (e.shiftKey) mods.push("shift")
-  if (e.metaKey) mods.push("super")
-  const code = e.code
-  let key: string | null = null
-  if (code === "Space") key = "space"
-  else if (/^Key[A-Z]$/.test(code)) key = code.slice(3).toLowerCase()
-  else if (/^Digit\d$/.test(code)) key = code.slice(5)
-  else if (/^F\d{1,2}$/.test(code)) key = code.toLowerCase()
-  else if (["Backquote", "Enter", "Tab", "Insert", "Home", "End", "PageUp", "PageDown"].includes(code)) key = code.toLowerCase()
-  if (!key) return null
-  // Function keys and Insert work alone; anything else needs a modifier so typing isn't hijacked.
-  if (!mods.length && !/^f\d+$|^insert$/.test(key)) return null
-  return [...mods, key].join("+")
-}
-
 /** Time for today's dictations, the day for older ones. Never wraps. */
 function when(at: number): string {
   const d = new Date(at * 1000)
@@ -79,8 +51,9 @@ export function DictateScreen() {
   const [levels, setLevels] = useState<number[]>(() => Array(28).fill(0))
   const [downloads, setDownloads] = useState<Record<string, { received: number; total: number }>>({})
   const [error, setError] = useState<string | null>(null)
-  const [capturing, setCapturing] = useState(false)
   const [copied, setCopied] = useState<number | null>(null)
+  const [recording, setRecording] = useState<string>()
+  useHandoff("transcribe", ([path]) => setRecording(path))
   const [fileBusy, setFileBusy] = useState(false)
 
   const refresh = useCallback(async () => {
@@ -138,7 +111,7 @@ export function DictateScreen() {
       await dictation.save(next)
     } catch (e) {
       setError(String(e))
-      if (patch.enabled) setSettings({ ...next, enabled: false })
+      setSettings(settings)
     }
   }
 
@@ -334,25 +307,11 @@ export function DictateScreen() {
           <div className="label sticky top-0 z-10 mt-8 bg-paper py-3 text-ink-4">Settings</div>
           <div className="divide-y divide-hair border-t border-hair">
             <SettingsRow label="Shortcut" description="Click, then press the keys you want.">
-              <button
-                onFocus={() => setCapturing(true)}
-                onBlur={() => setCapturing(false)}
-                onKeyDown={(e) => {
-                  e.preventDefault()
-                  if (e.key === "Escape") return (e.target as HTMLElement).blur()
-                  const combo = comboFrom(e)
-                  if (combo) {
-                    void save({ shortcut: combo })
-                    ;(e.target as HTMLElement).blur()
-                  }
-                }}
-                className={cn(
-                  "chatcn-focus h-8 min-w-28 rounded-md px-3 font-mono text-[12px] transition-colors",
-                  capturing ? "bg-ink text-paper" : "bg-paper-2 text-ink hover:bg-paper-3",
-                )}
-              >
-                {capturing ? "Press keys…" : keys.join(" + ")}
-              </button>
+              <ShortcutButton label="Dictate" shortcut={settings.shortcut} onChange={(next) => {
+                const conflict = shortcutConflict(next)
+                if (conflict) setError(conflict)
+                else void save({ shortcut: next })
+              }} />
             </SettingsRow>
             <SettingsRow label="How the keys work">
               <SettingsSegmented
@@ -417,18 +376,22 @@ export function DictateScreen() {
 
           <div className="label mt-8 py-3 text-ink-4">Transcribe a recording</div>
           <div className="flex items-center justify-between gap-4 border-t border-hair py-4">
-            <p className="text-[13px]/[19px] text-ink-3">Turn a voice memo, interview or video into a text file and subtitles.</p>
+            <p className="min-w-0 truncate text-[13px]/[19px] text-ink-3" title={recording}>
+              {recording ? basename(recording) : "Turn a voice memo, interview or video into a text file and subtitles."}
+            </p>
+            {recording && !fileBusy && <button className="label text-ink-3" onClick={() => setRecording(undefined)}>Clear</button>}
             <Button
               size="md"
               variant="outline"
               disabled={fileBusy || !model?.downloaded}
               onClick={async () => {
-                const [path] = await pickFiles()
+                const path = recording ?? (await pickFiles())[0]
                 if (!path) return
                 setFileBusy(true)
                 setError(null)
                 try {
                   const r = await dictation.transcribeFile(path, settings.model, settings.language)
+                  setRecording(undefined)
                   announceSaved("Dictate", [{ path: r.txt }, ...(r.srt ? [{ path: r.srt }] : [])], `From ${basename(path)}`)
                 } catch (e) {
                   setError(String(e))
@@ -437,7 +400,7 @@ export function DictateScreen() {
                 }
               }}
             >
-              {fileBusy ? "Transcribing…" : "Choose file"}
+              {fileBusy ? "Transcribing…" : recording ? "Transcribe" : "Choose file"}
             </Button>
           </div>
         </section>

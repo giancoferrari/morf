@@ -6,7 +6,9 @@ import { setPref, usePrefs } from "@/lib/prefs"
 import { getTool, type ToolId } from "@/lib/tools"
 import { useUpdate } from "@/lib/updater"
 import type { SettingsSection } from "./SettingsDialog"
-import { cn, isMac, modKey } from "@/lib/utils"
+import { cn, isMac } from "@/lib/utils"
+import { useAppShortcuts } from "@/lib/appShortcuts"
+import { keysOf } from "@/lib/shortcuts"
 
 /**
  * The window's top edge: wordmark and breadcrumb on the start side, palette, settings and theme
@@ -25,6 +27,7 @@ export function TitleBar({
   onSettings: (section?: SettingsSection) => void
 }) {
   const { theme } = usePrefs()
+  const { search } = useAppShortcuts()
   const update = useUpdate()
   const hasUpdate = update.kind === "available" || update.kind === "downloading" || update.kind === "installing"
   const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
@@ -72,9 +75,9 @@ export function TitleBar({
         ) : null}
         <button onClick={onSearch} className="label focus-ring flex items-center gap-2 text-ink-3 transition-colors hover:text-ink">
           Search
-          <kbd className="rounded-[4px] border border-hair-strong px-1 py-px font-mono text-[10px] leading-3 tracking-normal normal-case">
-            {modKey} K
-          </kbd>
+          {search && <kbd className="rounded-[4px] border border-hair-strong px-1 py-px font-mono text-[10px] leading-3 tracking-normal normal-case">
+            {keysOf(search).join(" ")}
+          </kbd>}
         </button>
         <button onClick={() => onSettings()} className="label focus-ring text-ink-3 transition-colors hover:text-ink">
           Settings

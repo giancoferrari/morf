@@ -5,7 +5,7 @@ import { FitText } from "@/components/FitText"
 import { Select } from "@/components/options"
 import { Button } from "@/components/ui/button"
 import { files as fileApi, onWindowDrop, pickFiles } from "@/lib/engine"
-import { takeHandoff } from "@/lib/handoff"
+import { useHandoff } from "@/lib/handoff"
 import { loadJSON, saveJSON } from "@/lib/prefs"
 import { announceSaved } from "@/lib/saved"
 import { basename, cn, extname } from "@/lib/utils"
@@ -128,11 +128,7 @@ export function ReadScreen() {
   }
 
   // A file handed over from the index or the right-click menu.
-  useEffect(() => {
-    const [waiting] = takeHandoff("ocr")
-    if (waiting) void recognize(waiting)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  useHandoff("ocr", ([path]) => void recognize(path), !busy)
 
   useEffect(() => {
     let off: (() => void) | undefined

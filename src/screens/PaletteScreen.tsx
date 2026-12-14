@@ -5,6 +5,7 @@ import { Range } from "@/components/options"
 import { Button } from "@/components/ui/button"
 import { contrast, distinctPalette, formats, hex, parseHex, shades, type RGB } from "@/lib/color"
 import { canPickScreen, files as fileApi, onWindowDrop, pickFiles, pickScreenColour } from "@/lib/engine"
+import { useHandoff } from "@/lib/handoff"
 import { loadJSON, saveJSON } from "@/lib/prefs"
 import { announceSaved } from "@/lib/saved"
 import { cn } from "@/lib/utils"
@@ -101,6 +102,7 @@ export function PaletteScreen() {
     }
   }, [])
 
+  useHandoff("palette", ([path]) => void loadImage(path))
   const fmts = formats(color)
   const onWhite = contrast(color, WHITE)
   const onBlack = contrast(color, BLACK)

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { setPref, usePrefs } from "@/lib/prefs"
 import { CATEGORIES, TOOLS, type Tool, type ToolCategory, type ToolId } from "@/lib/tools"
 import { cn } from "@/lib/utils"
+import { appCommand } from "@/lib/appShortcuts"
 
 /**
  * The first screen. A studio index: the tools as one giant column of type, greyed out until
@@ -18,15 +19,18 @@ export function IndexScreen({ onOpen }: { onOpen: (id: ToolId) => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.defaultPrevented || (e.target instanceof Element && e.target.closest('[role="dialog"], [contenteditable="true"]'))) return
+      const command = appCommand(e)
+      const plain = !e.metaKey && !e.ctrlKey && !e.altKey
       const i = tools.findIndex((t) => t.id === active?.id)
-      if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      if (command === "next" || (plain && (e.key === "ArrowDown" || e.key === "ArrowRight"))) {
         e.preventDefault()
         setActiveId(tools[Math.min(tools.length - 1, i + 1)].id)
-      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      } else if (command === "previous" || (plain && (e.key === "ArrowUp" || e.key === "ArrowLeft"))) {
         e.preventDefault()
         setActiveId(tools[Math.max(0, i - 1)].id)
-      } else if (e.key === "Enter" && active) {
+      } else if ((command === "open" || (plain && e.key === "Enter" && !(e.target instanceof HTMLButtonElement))) && active) {
+        e.preventDefault()
         onOpen(active.id)
       }
     }

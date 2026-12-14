@@ -5,6 +5,7 @@ import { ToolHeader } from "@/components/files"
 import { Button } from "@/components/ui/button"
 import { SettingsRow, SettingsSwitch } from "@/components/ui/settings-panel"
 import { dictation, files as fileApi, onWindowDrop, pickFiles } from "@/lib/engine"
+import { useHandoff } from "@/lib/handoff"
 import { announceSaved } from "@/lib/saved"
 import { cn, formatBytes } from "@/lib/utils"
 
@@ -138,6 +139,8 @@ export function CutoutScreen() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model])
+
+  useHandoff("cutout", ([path]) => void process(path), !!model?.path && !busy)
 
   // Draw the preview: the cut-out subject over a checkerboard.
   useEffect(() => {

@@ -58,11 +58,9 @@ const newId = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`
 /** jobId → op and the resolver that lets the batch runner wait for that job. */
 const waiting = new Map<string, { op: QueueOp; resolve: () => void }>()
 
-let wired = false
+let wired: ReturnType<typeof onJobEvent> | undefined
 function wire() {
-  if (wired) return
-  wired = true
-  void onJobEvent((e) => {
+  return wired ??= onJobEvent((e) => {
     const w = waiting.get(e.jobId)
     if (!w) return
     patchItem(w.op, e.jobId, {
@@ -81,7 +79,7 @@ function wire() {
 }
 
 export async function addPaths(op: QueueOp, paths: string[]) {
-  wire()
+  await wire()
   const known = new Set(stores[op].items.map((i) => i.file.path))
   const fresh = paths.filter((p) => !known.has(p))
   if (!fresh.length) return
@@ -104,11 +102,12 @@ export function clearQueue(op: QueueOp) {
 }
 
 /** Runs the batch one file at a time: hardware encoders and disks do best with one job. */
-export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target?: string; settings: JobSettings } | null) {
-  wire()
+export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target?: string; settings: JobSettings } | null, keepOriginals = false) {
+  await wire()
   if (stores[op].running) return
   set(op, { running: true })
   const prefs = getPrefs()
+  const trash = !keepOriginals && prefs.trashOriginals
   try {
     // Re-running a finished list runs it again from the top.
     for (const it of stores[op].items) {
@@ -127,7 +126,7 @@ export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target
       }
       patchItem(op, id, { state: "running", progress: 0 })
       if (job.target && isWindowTarget(job.target)) {
-        await runInWindow(op, id, item.file.path, job.target, job.settings, prefs.outputMode === "folder" ? prefs.outputFolder : null, prefs.trashOriginals)
+        await runInWindow(op, id, item.file.path, job.target, job.settings, prefs.outputMode === "folder" ? prefs.outputFolder : null, trash)
         continue
       }
       await new Promise<void>((resolve) => {
@@ -139,7 +138,7 @@ export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target
           target: job.target,
           settings: job.settings,
           outDir: prefs.outputMode === "folder" ? prefs.outputFolder : null,
-          trashOriginal: prefs.trashOriginals,
+          trashOriginal: trash,
         }).catch((err) => {
           waiting.delete(id)
           patchItem(op, id, { state: "failed", error: String(err) })
@@ -155,6 +154,14 @@ export async function runQueue(op: QueueOp, build: (item: QueueItem) => { target
     })
     announceBatch(op)
   }
+}
+
+/** The wheel has its own webview and queues. One gesture processes only its own selection. */
+export async function runWheelJob(files: FileInfo[], op: QueueOp, target: string | undefined, settings: JobSettings) {
+  if (stores[op].running) throw new Error("Wait for the current batch to finish.")
+  set(op, { items: files.map((file) => ({ id: `wheel-${newId()}`, file, state: "idle", progress: 0 })) })
+  await runQueue(op, () => ({ target, settings }), true)
+  return stores[op].items
 }
 
 /** Formats the engine can't make (PDF pages) are drawn in the window instead. */

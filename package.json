@@ -1,7 +1,7 @@
 {
   "name": "morf",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "release": "node scripts/release.mjs",
     "fetch-ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "smoke": "node scripts/smoke-test.mjs",
+    "test:wheel": "node --experimental-strip-types --test scripts/wheel.test.mjs",
     "test:engine": "cd src-tauri && ..\\scripts\\vsbuild.cmd cargo test",
     "predev": "node scripts/copy-vendor.mjs",
     "prebuild": "node scripts/copy-vendor.mjs"

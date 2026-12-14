@@ -5,6 +5,6 @@
   <key>NSMicrophoneUsageDescription</key>
   <string>Morf listens while you hold the dictation shortcut, and turns your words into text on this Mac.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Morf types your dictation into the app you're using.</string>
+  <string>Morf Wheel asks Finder for the files you select when you press the shortcut. Morf can also paste your dictation.</string>
 </dict>
 </plist>

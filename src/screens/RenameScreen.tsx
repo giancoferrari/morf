@@ -4,6 +4,7 @@ import { DropArea, ToolHeader } from "@/components/files"
 import { Button } from "@/components/ui/button"
 import { SettingsRow, SettingsSegmented, SettingsSwitch } from "@/components/ui/settings-panel"
 import { files as fileApi, inspect, onWindowDrop, pickFiles, type FileInfo } from "@/lib/engine"
+import { useHandoff } from "@/lib/handoff"
 import { loadJSON, saveJSON } from "@/lib/prefs"
 import { announceSaved } from "@/lib/saved"
 import { cn } from "@/lib/utils"
@@ -93,6 +94,11 @@ export function RenameScreen() {
     setList((l) => [...l, ...infos.filter((i) => i.size > 0 || !i.problem?.includes("folder"))])
     setMessage(null)
   }
+
+  useHandoff("rename", (paths) => {
+    setMessage(null)
+    void inspect(paths).then(setList)
+  }, !busy)
 
   // This screen takes drops itself (any kind of file is fine to rename).
   useEffect(() => {

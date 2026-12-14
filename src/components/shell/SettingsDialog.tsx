@@ -29,10 +29,14 @@ import { Button } from "@/components/ui/button"
 import { Wordmark } from "@/components/Logo"
 import { dictation, engineStatus, inTauri, pickFolder, reveal, setShellMenu, type EngineStatus } from "@/lib/engine"
 import { resetPrefs, saveJSON, setPref, usePrefs } from "@/lib/prefs"
-import { TOOLS } from "@/lib/tools"
+import { AppShortcuts } from "./AppShortcuts"
+import { assignShortcut } from "@/lib/appShortcuts"
+import { keysOf } from "@/lib/shortcuts"
 import { appVersion, checkForUpdate, installUpdate, lastChecked, useUpdate } from "@/lib/updater"
-import { basename, cn, formatBytes, modKey } from "@/lib/utils"
+import { basename, cn, formatBytes } from "@/lib/utils"
 import { invoke } from "@tauri-apps/api/core"
+import { WheelSettings } from "./WheelSettings"
+import { resetWheel } from "@/lib/wheelSettings"
 
 export type SettingsSection = "general" | "output" | "updates" | "storage" | "privacy" | "engine" | "writing" | "shortcuts" | "about"
 
@@ -507,6 +511,8 @@ export function SettingsDialog({
                       confirm="Reset"
                       onConfirm={() => {
                         resetPrefs()
+                        void resetWheel()
+                        assignShortcut()
                         mark("prefs")
                       }}
                     >
@@ -565,34 +571,11 @@ export function SettingsDialog({
 
             {/* Shortcuts */}
             <SettingsPane value="shortcuts" title="Shortcuts">
-              <SettingsGroup title="Anywhere in Morf">
-                {[
-                  ["Search tools and actions", `${modKey} K`],
-                  ["Settings", `${modKey} ,`],
-                  ["Back to the index", "Esc"],
-                  ["Move through the index", "↑ ↓"],
-                  ["Open the tool in focus", "Enter"],
-                ].map(([label, keys]) => (
-                  <SettingsRow key={label} label={label}>
-                    <Kbd>{keys}</Kbd>
-                  </SettingsRow>
-                ))}
-              </SettingsGroup>
-              <SettingsGroup title="Open a tool">
-                {TOOLS.filter((t) => t.shortcut).map((t) => (
-                  <SettingsRow key={t.id} label={t.name}>
-                    <Kbd>{`${modKey} ${t.shortcut}`}</Kbd>
-                  </SettingsRow>
-                ))}
-              </SettingsGroup>
+              <WheelSettings />
+              <AppShortcuts dictate={shortcut} />
               <SettingsGroup title="In any app">
                 <SettingsRow label="Dictate" description={shortcut ? "Hold to talk, or tap to start and tap again to stop. Change it in Dictate." : "Turn dictation on in Dictate to use it."}>
-                  <Kbd>
-                    {(shortcut ?? "ctrl+space")
-                      .split("+")
-                      .map((k) => k[0].toUpperCase() + k.slice(1))
-                      .join(" ")}
-                  </Kbd>
+                  <Kbd>{shortcut ? keysOf(shortcut).join(" + ") : "Off"}</Kbd>
                 </SettingsRow>
               </SettingsGroup>
             </SettingsPane>

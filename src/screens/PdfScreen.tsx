@@ -23,7 +23,7 @@ import {
   forget,
   type Placement,
 } from "@/lib/pdf"
-import { takeHandoff } from "@/lib/handoff"
+import { useHandoff } from "@/lib/handoff"
 import { loadJSON, saveJSON } from "@/lib/prefs"
 import { move, useReorder } from "@/lib/reorder"
 import { announceSaved } from "@/lib/saved"
@@ -121,10 +121,15 @@ export function PdfScreen() {
   }, [])
 
   // Files dropped on the index or sent from the right-click menu before this screen opened.
-  useEffect(() => {
-    const waiting = takeHandoff("pdf")
-    if (waiting.length) void add(waiting)
-  }, [add])
+  useHandoff("pdf", (paths, action) => {
+    const selectedAction = ACTIONS.find((a) => a.id === action)
+    if (selectedAction) {
+      setAction(selectedAction.id)
+      setSelectedId(null)
+      setItems([])
+    }
+    void add(paths)
+  }, !busy)
 
   useEffect(() => {
     let off: (() => void) | undefined

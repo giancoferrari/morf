@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { CommandPalette } from "@/components/shell/CommandPalette"
 import { SavedToast } from "@/components/shell/SavedToast"
 import { SettingsDialog, type SettingsSection } from "@/components/shell/SettingsDialog"
 import { TitleBar } from "@/components/shell/TitleBar"
-import { inspect, onOpenFiles, onWindowDrop, type FileInfo } from "@/lib/engine"
+import { inTauri, inspect, onOpenFiles, onWindowDrop, type FileInfo } from "@/lib/engine"
 import { handOff } from "@/lib/handoff"
 import { getPrefs, loadJSON, saveJSON, setPref } from "@/lib/prefs"
 import { scheduleUpdateCheck } from "@/lib/updater"
 import { addPaths } from "@/lib/queue"
 import { useApplyTheme } from "@/lib/theme"
+import { listen } from "@tauri-apps/api/event"
+import { startWheel } from "@/lib/wheelSettings"
+import { appCommand } from "@/lib/appShortcuts"
 import { TOOLS, getTool, type ToolId } from "@/lib/tools"
 import { cn } from "@/lib/utils"
 import { CompressScreen } from "@/screens/CompressScreen"
@@ -49,12 +52,28 @@ export default function App() {
     setSettingsOpen(true)
   }, [])
 
-  useEffect(() => saveJSON("route.last", route), [route])
-  useEffect(() => scheduleUpdateCheck(), [])
   const [dragging, setDragging] = useState(false)
   /** Files dropped on the index wait here while the person picks a tool. */
   const [pending, setPending] = useState<{ paths: string[]; infos: FileInfo[] } | null>(null)
 
+  useEffect(() => saveJSON("route.last", route), [route])
+  useEffect(() => scheduleUpdateCheck(), [])
+  useEffect(() => {
+    startWheel()
+    if (!inTauri) return
+    const off = listen<{ paths: string[]; tool: string }>("morf://wheel-tool", ({ payload }) => {
+      const [id, action] = payload.tool.split("-")
+      const tool = TOOLS.find((t) => t.id === id)
+      if (!tool || !payload.paths.length) return
+      setSettingsOpen(false)
+      setPaletteOpen(false)
+      setPending(null)
+      if (id === "convert" || id === "compress" || id === "resize") void addPaths(id, payload.paths)
+      else handOff(tool.id, payload.paths, action)
+      setRoute(tool.id)
+    })
+    return () => { void off.then((dispose) => dispose()) }
+  }, [])
   const open = useCallback((id: ToolId | null) => setRoute(id), [])
   const toggleTheme = useCallback(() => {
     const dark = document.documentElement.classList.contains("dark")
@@ -64,20 +83,19 @@ export default function App() {
   // Keyboard: palette, settings, back, and Ctrl+1…9 for the first nine tools.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const mod = e.metaKey || e.ctrlKey
-      if (mod && e.key.toLowerCase() === "k") {
+      const action = appCommand(e)
+      if (action === "search") {
         e.preventDefault()
+        setSettingsOpen(false)
         setPaletteOpen((o) => !o)
-      } else if (mod && e.key === ",") {
+      } else if (action === "settings") {
         e.preventDefault()
+        setPaletteOpen(false)
         setSettingsOpen(true)
-      } else if (mod && /^[1-9]$/.test(e.key)) {
-        const t = TOOLS.find((x) => x.shortcut === e.key)
-        if (t) {
-          e.preventDefault()
-          setRoute(t.id)
-        }
-      } else if (e.key === "Escape" && !paletteOpen && !settingsOpen && route) {
+      } else if (!paletteOpen && !settingsOpen && action && TOOLS.some(t => t.id === action)) {
+        e.preventDefault()
+        setRoute(action as ToolId)
+      } else if ((action === "back" || e.key === "Escape") && !paletteOpen && !settingsOpen && route) {
         const tag = (e.target as HTMLElement).tagName
         if (tag !== "TEXTAREA" && tag !== "INPUT") setRoute(null)
       }
@@ -89,7 +107,7 @@ export default function App() {
   // Dropped files: straight into the open tool, or ask which tool on the index.
   // The listeners below are registered once, so they read the route through a ref.
   const routeRef = useRef(route)
-  routeRef.current = route
+  useLayoutEffect(() => { routeRef.current = route }, [route])
   const routeFiles = useCallback(async (paths: string[], tool: string | null) => {
     if (!paths.length) return
     const target = (tool as ToolId | null) ?? routeRef.current
